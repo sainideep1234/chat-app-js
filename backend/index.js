@@ -15,10 +15,16 @@ try {
 
     ws.on("message", function message(data) {
       const pData = JSON.parse(data);
-      console.log(pData)
 
       if (pData.type === "join") {
-        if (!pData.type || !pData.payload.userName || !pData.payload.roomId) {
+        //vlidation check
+        if (
+          !pData.type ||
+          !pData.payload ||
+          typeof pData.payload !== "object" ||
+          !pData.payload.userName ||
+          !pData.payload.roomId
+        ) {
           ws.send(
             JSON.stringify({
               type: "error",
@@ -39,11 +45,11 @@ try {
         }
 
         const uuid = crypto.randomUUID();
-
+        const userId = `${pData.payload.roomId}-${uuid}`;
         arr.push({
           socket: ws,
           roomId: pData.payload.roomId,
-          userId: `${pData.payload.roomId}-${uuid}`,
+          userId,
           userName: `${pData.payload.userName}`,
         });
 
@@ -59,6 +65,7 @@ try {
               payload: {
                 message: ` ${item.userName} user Logged in. `,
                 roomId: item.roomId,
+                userId,
               },
             })
           );
@@ -66,7 +73,7 @@ try {
       }
 
       if (pData.type === "chat") {
-        if (!pData.type || !pData.payload.message) {
+        if (!pData.type || !pData.payload || !pData.payload.message) {
           ws.send(
             JSON.stringify({
               type: "error",
@@ -89,6 +96,7 @@ try {
           return;
         }
         const roomIdOfUser = userInAnyRoom.roomId;
+        const userId = userInAnyRoom.userId;
 
         const arrayOfUserOfSameRoom = arr.filter(
           (item) => item.roomId === roomIdOfUser
@@ -101,11 +109,17 @@ try {
               payload: {
                 message: msgBroadcast,
                 userName: userInAnyRoom.userName,
+                userId,
               },
             })
           );
         });
       }
+    });
+
+    ws.on("close", () => {
+      arr = arr.filter((item) => item.socket !== ws);
+      console.log("User disconnected. Cleaned up socket.");
     });
   });
 } catch (error) {

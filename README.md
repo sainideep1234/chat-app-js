@@ -10,18 +10,18 @@ This is a chat application where people can connect based on teh room id people 
 
     1. Go tot backend folder
 
-        ```cd backend```
+        ``` cd backend ```
 
     2. to run in dev mode
 
-        ```npm run dev```
+        ``` npm run dev ```
 
 - frontend setup
 
     1. go to frontend folder
 
-        ``` cd frontend```
+        ``` cd frontend ```
 
     2. run in dev mode
 
-        ```npm run dev```
+        ``` npm run dev ```
