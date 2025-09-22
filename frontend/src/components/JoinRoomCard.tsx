@@ -11,18 +11,23 @@ import { Button } from "@/components/ui/8bit/button";
 import Copy from "./icons/Copy";
 import Check from "./icons/Check";
 import { useNavigate } from "react-router-dom";
+import { Input } from "@/components/ui/8bit/input";
+import { useUser } from "@/context/user";
+import { useWebSocket } from "@/context/webSocket";
 
 const JoinRoomCard = () => {
-  const [roomId, setRoomId] = useState("");
+  const { user, setUser, roomId, setRoomId } = useUser();
+  // const [roomId, setRoomId] = useState("");
   const [isCopied, setIsCopied] = useState(false);
   const btnRef = useRef(null);
   const navigate = useNavigate();
+  const { ws } = useWebSocket();
 
   function genrateRoomId() {
     const localRoomId = localStorage.getItem("roomId");
-
-    setRoomId(localRoomId!);
-    if (!roomId) {
+    if (localRoomId) {
+      setRoomId(localRoomId!);
+    } else {
       const id = uuidv4();
       setRoomId(id);
       localStorage.setItem("roomId", id);
@@ -44,6 +49,14 @@ const JoinRoomCard = () => {
   }
 
   function navigateToRoom() {
+    if (!ws) return;
+    const response = ws.send(
+      JSON.stringify({
+        type: "join",
+        payload: { userName: user, roomId: roomId },
+      })
+    );
+    console.log("resposne from join room " , response)
     navigate(`/chat/${roomId}`);
   }
 
@@ -73,6 +86,12 @@ const JoinRoomCard = () => {
             )}
           </div>
 
+          <Input
+            placeholder="Enter userName"
+            onChange={(e) => {
+              setUser(e.target.value);
+            }}
+          />
           {roomId ? (
             <Button
               onClick={navigateToRoom}

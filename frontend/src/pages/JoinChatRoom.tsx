@@ -1,12 +1,10 @@
-import Card8b from "@/components/Card8b";
-import useSocket from "@/context/web-scoket";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import GenrateRoomId from "../components/GenrateRoomId";
+
 
 const JoinChatRoom = () => {
   return (
     <>
-      <Card8b />
+      <GenrateRoomId />
     </>
   );
 };

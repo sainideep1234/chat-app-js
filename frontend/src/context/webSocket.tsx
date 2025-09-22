@@ -1,18 +1,44 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-const Socket = createContext(null);
+interface WebSocketContextType {
+  ws: WebSocket | null;
+}
 
-function useWebSocket() {}
+const Socket = createContext<WebSocketContextType>({ ws: null });
 
-function WebSocketProvider({ children }: { children: React.ReactNode }) {
-  const [ws, setWs] = useState<WebSocket | null>();
+export function useWebSocket() {
+  return useContext(Socket);
+}
+
+export function WebSocketProvider({ children }: { children: React.ReactNode }) {
+  const [ws, setWs] = useState<WebSocket | null>(null);
 
   useEffect(() => {
     const wss = new WebSocket("ws://localhost:8080");
+
+    // Listen for server responses
+    wss.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      console.log("📩 Message from server:", data);
+
+      if (data.type === "joined") {
+        // store userId from server
+        localStorage.setItem("userId", data.payload.userId);
+        localStorage.setItem("roomId", data.payload.roomId);
+        console.log("✅ Stored userId:", data.payload.userId);
+      }
+
+      if (data.type === "error") {
+        alert(data.payload.message);
+      }
+    };
+
     setWs(wss);
-    
-    return wss.close();
+
+    return () => {
+      wss.close();
+    };
   }, []);
 
-  return <Socket value={{ ws }}>{children}</Socket>;
+  return <Socket.Provider value={{ ws }}>{children}</Socket.Provider>;
 }

@@ -1,127 +1,152 @@
 import { WebSocketServer } from "ws";
-import crypto from "node:crypto";
+import randomstring from "randomstring";
 
 const PORT = process.env.PORT || 8080;
 
 let arr = [];
 
 const wss = new WebSocketServer({ port: Number(PORT) }, () => {
-  console.log(`server is runnong on port ${PORT}`);
+  console.log(`server is running on port ${PORT}`);
 });
 
-try {
-  wss.on("connection", (ws) => {
-    ws.on("error", console.error);
+wss.on("connection", (ws) => {
+  ws.on("error", console.error);
 
-    ws.on("message", function message(data) {
-      const pData = JSON.parse(data);
+  ws.on("message", function message(data) {
+    let pData;
+    try {
+      pData = JSON.parse(data);
+    } catch (err) {
+      console.log("error in line no 21", err);
 
-      if (pData.type === "join") {
-        //vlidation check
-        if (
-          !pData.type ||
-          !pData.payload ||
-          typeof pData.payload !== "object" ||
-          !pData.payload.userName ||
-          !pData.payload.roomId
-        ) {
-          ws.send(
-            JSON.stringify({
-              type: "error",
-              payload: { message: "Provide all the field" },
-            })
-          );
-          return;
-        }
-        const isAlreadyExisted = arr.find((item) => item.socket === ws);
-        if (isAlreadyExisted) {
-          ws.send(
-            JSON.stringify({
-              type: "error",
-              payload: { message: "You already present" },
-            })
-          );
-          return;
-        }
+      ws.send(
+        JSON.stringify({
+          type: "error",
+          payload: { message: "Invalid JSON format" },
+        })
+      );
+      return;
+    }
 
-        const uuid = crypto.randomUUID();
-        const userId = `${pData.payload.roomId}-${uuid}`;
-        arr.push({
-          socket: ws,
-          roomId: pData.payload.roomId,
-          userId,
-          userName: `${pData.payload.userName}`,
-        });
-
-        const arrayOfSameRoom = arr.filter(
-          (e) => e.roomId === pData.payload.roomId
+    if (pData.type === "join") {
+      // validation check
+      if (
+        !pData.type ||
+        !pData.payload ||
+        typeof pData.payload !== "object" ||
+        !pData.payload.userName ||
+        !pData.payload.roomId
+      ) {
+        ws.send(
+          JSON.stringify({
+            type: "error",
+            payload: { message: "Provide all the fields" },
+          })
         );
-        console.log(arrayOfSameRoom);
-
-        arrayOfSameRoom.forEach((item) => {
-          item.socket.send(
-            JSON.stringify({
-              type: "join",
-              payload: {
-                message: ` ${item.userName} user Logged in. `,
-                roomId: item.roomId,
-                userId,
-              },
-            })
-          );
-        });
+        return;
       }
 
-      if (pData.type === "chat") {
-        if (!pData.type || !pData.payload || !pData.payload.message) {
-          ws.send(
-            JSON.stringify({
-              type: "error",
-              payload: { message: "Provide all the field" },
-            })
-          );
-          return;
-        }
-        const msgBroadcast = pData.payload.message;
-        const userInAnyRoom = arr.find((item) => item.socket === ws);
-        // console.log("user", userInAnyRoom);
-
-        if (!userInAnyRoom) {
-          ws.send(
-            JSON.stringify({
-              type: "error",
-              payload: { message: "You have no access to room" },
-            })
-          );
-          return;
-        }
-        const roomIdOfUser = userInAnyRoom.roomId;
-        const userId = userInAnyRoom.userId;
-
-        const arrayOfUserOfSameRoom = arr.filter(
-          (item) => item.roomId === roomIdOfUser
+      const isAlreadyExisted = arr.find((item) => item.socket === ws);
+      if (isAlreadyExisted) {
+        ws.send(
+          JSON.stringify({
+            type: "error",
+            payload: { message: "You are already present" },
+          })
         );
-
-        arrayOfUserOfSameRoom.forEach((item) => {
-          item.socket.send(
-            JSON.stringify({
-              type: "chat",
-              payload: {
-                message: msgBroadcast,
-                userName: userInAnyRoom.userName,
-                userId,
-              },
-            })
-          );
-        });
+        return;
       }
-    });
 
-    ws.on("close", () => {
-      arr = arr.filter((item) => item.socket !== ws);
-      console.log("User disconnected. Cleaned up socket.");
-    });
+      const uuid = randomstring.generate(6);
+      const userId = `${pData.payload.roomId}-${uuid}`;
+
+      arr.push({
+        socket: ws,
+        roomId: pData.payload.roomId,
+        userId,
+        userName: `${pData.payload.userName}`,
+      });
+
+      // Send joined confirmation to the current user
+      ws.send(
+        JSON.stringify({
+          type: "joined",
+          payload: {
+            message: `${pData.payload.userName} logged in.`,
+            roomId: pData.payload.roomId,
+            userId,
+          },
+        })
+      );
+
+      // Broadcast join event to all in same room
+      // const arrayOfSameRoom = arr.filter(
+      //   (e) => e.roomId === pData.payload.roomId
+      // );
+      // console.log(arrayOfSameRoom);
+
+      // arrayOfSameRoom.forEach((item) => {
+      //   item.socket.send(
+      //     JSON.stringify({
+      //       type: "join",
+      //       payload: {
+      //         message: `${item.userName} user logged in.`,
+      //         roomId: item.roomId,
+      //         userId,
+      //       },
+      //     })
+      //   );
+      // });
+    }
+
+    if (pData.type === "chat") {
+      if (!pData.type || !pData.payload || !pData.payload.message) {
+        ws.send(
+          JSON.stringify({
+            type: "error",
+            payload: { message: "Provide all the fields" },
+          })
+        );
+        return;
+      }
+
+      const msgBroadcast = pData.payload.message;
+      const userInAnyRoom = arr.find((item) => item.socket === ws);
+
+      if (!userInAnyRoom) {
+        ws.send(
+          JSON.stringify({
+            type: "error",
+            payload: { message: "You have no access to any room" },
+          })
+        );
+        return;
+      }
+
+      const roomIdOfUser = userInAnyRoom.roomId;
+      const userId = userInAnyRoom.userId;
+
+      const arrayOfUserOfSameRoom = arr.filter(
+        (item) => item.roomId === roomIdOfUser
+      );
+
+      arrayOfUserOfSameRoom.forEach((item) => {
+        item.socket.send(
+          JSON.stringify({
+            type: "chat",
+            payload: {
+              message: msgBroadcast,
+              userName: userInAnyRoom.userName,
+              userId,
+            },
+          })
+        );
+      });
+    }
   });
-} catch (error) {
-  console.log("error in ws", error);
-}
+
+  ws.on("close", () => {
+    arr = arr.filter((item) => item.socket !== ws);
+    console.log("User disconnected. Cleaned up socket.");
+  });
+});

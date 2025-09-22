@@ -8,18 +8,26 @@ import { Input } from "@/components/ui/8bit/input";
 import { Button } from "@/components/ui/8bit/button";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "@/context/user";
+import { useWebSocket } from "@/context/webSocket";
 
-const Card8b = () => {
-  const { setUser, roomId, setRoomId } = useUser();
+const GenrateRoomId = () => {
+  const { user, setUser, roomId, setRoomId } = useUser();
   const navigate = useNavigate();
+  const { ws } = useWebSocket();
 
   function joinRoom() {
+    if (!ws) return;
     setTimeout(() => {
-      console.log("1 sec to navigate to room ");
-      navigate(`/chat/${roomId}`);
+      const response = ws.send(
+        JSON.stringify({
+          type: "join",
+          payload: { userName: user, roomId: roomId },
+        })
+      );
+      console.log("response", response);
+      // navigate(`/chat/${roomId}`);
     }, 1000);
   }
-
   return (
     <div className="">
       <Card className="w-full">
@@ -52,11 +60,11 @@ const Card8b = () => {
             className="bg-gray-400 transition-all duration-300 hover:text-gray-300 cursor-pointer"
           >
             Join Room{" "}
-          </Button>
+          </Button>,
         </div>
       </Card>
     </div>
   );
 };
 
-export default Card8b;
+export default GenrateRoomId;

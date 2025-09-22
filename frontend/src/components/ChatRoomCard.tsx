@@ -1,11 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/8bit/card";
+import { Card, CardDescription, CardFooter } from "@/components/ui/8bit/card";
 import { Input } from "@/components/ui/8bit/input";
 
 import { Badge } from "@/components/ui/8bit/badge";
@@ -21,7 +14,6 @@ const ChatRoomCard = (message: any) => {
         </h1>
 
         <Card className="w-full  p-8 relative h-[80vh]">
-         
           <CardDescription>
             <div className="flex flex-col space-y-6">
               <div className="flex jsutify-start gap-4">
