@@ -1,21 +1,21 @@
-import React from "react";
 import { Routes, Route } from "react-router-dom";
-import LandingPage from "./pages/LandingPage";
-import ChatRoom from "./pages/ChatRoom";
-import JoinChatRoom from "./pages/JoinChatRoom";
-import CreateRoom from "./pages/CreateRoom";
-import ThemeProvider from "./providers/ThemeProvider";
+import JoinRoomCard from "./customComponent/joinRoomCard";
+import CreateRoomCard from "./customComponent/createRoomCard";
+import ChatRoom from "./customComponent/chatRoom";
+import WebSocketProvider from "./context/webSocket";
+import UserProvider from "./context/userContext";
 
 const App = () => {
   return (
-    <ThemeProvider>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/chat/:roomId" element={<ChatRoom />} />
-        <Route path="/join-room" element={<JoinChatRoom />} />
-        <Route path="/create-room" element={<CreateRoom />} />
-      </Routes>
-    </ThemeProvider>
+    <UserProvider>
+      <WebSocketProvider>
+        <Routes>
+          <Route path="/" element={<JoinRoomCard />} />
+          <Route path="/create-room" element={<CreateRoomCard />} />
+          <Route path="/room/:roomId" element={<ChatRoom />} />
+        </Routes>
+      </WebSocketProvider>
+    </UserProvider>
   );
 };
 

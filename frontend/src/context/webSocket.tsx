@@ -1,44 +1,41 @@
-import { createContext, useContext, useEffect, useState } from "react";
-
-interface WebSocketContextType {
-  ws: WebSocket | null;
-}
-
-const Socket = createContext<WebSocketContextType>({ ws: null });
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useUser } from "./userContext";
+const Socket = createContext<any>(null);
 
 export function useWebSocket() {
   return useContext(Socket);
 }
 
-export function WebSocketProvider({ children }: { children: React.ReactNode }) {
-  const [ws, setWs] = useState<WebSocket | null>(null);
+const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
+  const [ws, setWs] = useState<WebSocket>();
+  const { setMessage } = useUser();
 
   useEffect(() => {
-    const wss = new WebSocket("ws://localhost:8080");
+    const conn = new WebSocket("ws://localhost:8080");
 
-    // Listen for server responses
-    wss.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      console.log("📩 Message from server:", data);
+    conn.onmessage = (ev) => {
+      console.log("this is what received ", ev);
+      const data = JSON.parse(ev.data);
 
+      if (data.type === "chat") {
+        setMessage(data.payload);
+      }
       if (data.type === "joined") {
-        // store userId from server
-        localStorage.setItem("userId", data.payload.userId);
-        localStorage.setItem("roomId", data.payload.roomId);
-        console.log("✅ Stored userId:", data.payload.userId);
-      }
-
-      if (data.type === "error") {
-        alert(data.payload.message);
+        const { message, userName, userId } = data.payload;
+        localStorage.setItem("userID", userId);
+        localStorage.setItem("userName", userName);
+        console.log(
+          "All values set to the local storage",
+          userId,
+          userName,
+          message
+        );
       }
     };
-
-    setWs(wss);
-
-    return () => {
-      wss.close();
-    };
+    setWs(conn);
+    return () => conn.close();
   }, []);
+  return <Socket.Provider value={{ ws, setWs }}>{children}</Socket.Provider>;
+};
 
-  return <Socket.Provider value={{ ws }}>{children}</Socket.Provider>;
-}
+export default WebSocketProvider;
